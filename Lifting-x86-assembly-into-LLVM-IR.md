@@ -43,6 +43,13 @@ The translation process works like so:
 2. All instructions are mapped to their nearest equivalents in LLVM IR, which could be 0 instructions (e.g. register moves), 1 instruction (e.g. binary register operations), or multiple instructions (e.g. division).
 3. All branch instructions get converted to LLVM IR instructions that jump based on the same conditions to their equivalent blocks.
 
+> [!note]
+> 
+> The following files are useful in understanding how `mctoll` performs this type of lifting:
+> - [`X86AdditionalInstrInfo.h`](https://github.com/microsoft/llvm-mctoll/blob/master/X86/X86AdditionalInstrInfo.h) - the `X86AdditionalInstrInfo` struct contains metadata on the size of operands each instruction is working with, as well as its general category (e.g. binary operations, division, moves), and the `const_addl_instr_info` type is a *mapping* of actual instructions to its metadata. The actual `const_addl_instr_info` map for all x86 instructions can be seen in the [corresponding `.cpp` file](https://github.com/microsoft/llvm-mctoll/blob/master/X86/X86AdditionalInstrInfo.cpp).
+> - [`X86MachineInstructionRaiser.cpp`](https://github.com/microsoft/llvm-mctoll/blob/master/X86/X86MachineInstructionRaiser.cpp) - the core functionality is done in `raiseMachineFunction`, which then delegates raising instructions to specific sub-functions, one for each `InstructionKind` (e.g. `raiseCallMachineInstr`).
+> - [`X86RaisedValueTracker.cpp`](https://github.com/microsoft/llvm-mctoll/blob/master/X86/X86RaisedValueTracker.cpp) - because registers are tracked as SSA variables (yet they must persist through function calls), the `X86RaisedValueTracker` class allows us to keep track of which variables correspond to which registers.
+
 ### Simulating the processor
 
 [Remill](https://github.com/lifting-bits/remill) takes this approach. As with the more idiomatic approach, x86 functions are separated into basic blocks, but the lifted functions are now of the form:
@@ -55,3 +62,7 @@ define %struct.Memory* @__remill_basic_block_804b7a3(%struct.State* dereferencea
 ```
 
 Instead of representing registers as SSA local variables and storing their mappings to actual values, we pass in a `State` struct which contains the data of each register, and use that to "simulate" the processor itself. Similarly, the `Memory` struct is whatever the program needs to store - any writes to local memory are done to the struct instead.
+
+> [!note]
+>
+> For more details on how Remill implements lifting, and how instructions are implemented/can be rewritten to suit specific needs, the docs outlined in [the project's README](https://github.com/lifting-bits/remill?tab=readme-ov-file#documentation) are useful.
