@@ -1,4 +1,4 @@
-After investigating existing tools, we have discovered that there are two main ways to lift x86 assembly into LLVM IR:
+After investigating existing tools, we have discovered that there are three main ways to lift x86 assembly into LLVM IR:
 
 ### Idiomatic lifting
 
@@ -66,3 +66,11 @@ Instead of representing registers as SSA local variables and storing their mappi
 > [!note]
 >
 > For more details on how Remill implements lifting, and how instructions are implemented/can be rewritten to suit specific needs, the docs outlined in [the project's README](https://github.com/lifting-bits/remill?tab=readme-ov-file#documentation) are useful.
+
+### Using an IR
+
+[`rev.ng`](https://github.com/revng/revng) uses this approach. Assembly code of different architectures is first converted to another (machine-agnostic) IR - in the case of `rev.ng` and others, [QEMU](https://wiki.qemu.org/Documentation/TCG) is used to lift assembly code to TCG - and that IR is then lifted into LLVM IR.
+
+> [!warning]
+> 
+> We will not be using this approach because it introduces another layer to the system that is ultimately unnecessary, and can lead to further loss of information (see [Rellume's paper](https://mediatum.ub.tum.de/doc/1614897/1614897.pdf) for more information).
